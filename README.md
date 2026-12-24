@@ -12,7 +12,15 @@ tether up                    # start Floci, bootstrap, deploy, print the stack o
 eval "$(tether env)"         # point this shell's AWS CLI and SDKs at the emulator
 ```
 
-`tether up` reuses a running Floci. To remove it: `docker rm --force --volumes tether`.
+`tether up` reuses the Floci it started. There is no stop command yet, and removing the `tether`
+container leaves behind what Floci launched. To remove the containers too:
+
+```sh
+docker ps -aq --filter network=tether | xargs docker rm --force --volumes
+```
+
+Database volumes and networks Floci created remain; find them with
+`docker volume ls --filter label=floci=true` and `docker network ls --filter label=floci=true`.
 
 `TETHER_HEALTH_TIMEOUT_SECONDS` sets how long to wait for Floci to become healthy (default 90).
 
