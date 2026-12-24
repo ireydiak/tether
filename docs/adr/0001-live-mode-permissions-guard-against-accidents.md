@@ -1,6 +1,6 @@
 # Live Mode permissions guard against accidents, not against intent
 
-Developers may hold administrator access, so in Live Mode the tool narrows their own credentials to temporary ones carrying a restricting policy built into the tool: read-only by default, writes on opt-in, deletes and infrastructure changes never. This is deliberately not a security boundary: a developer can change the code or use their own credentials directly, and we accept that.
+Developers may hold administrator access, so in Live Mode the tool narrows their own credentials to temporary ones carrying a restricting policy built into the tool: read-only by default, writes on opt-in, deletes and infrastructure changes never, except deletes inside a DynamoDB batch write, which are accepted so that batch writes stay usable. This is deliberately not a security boundary: a developer can change the code or use their own credentials directly, and we accept that.
 
 ## Considered Options
 

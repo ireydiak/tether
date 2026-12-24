@@ -8,6 +8,11 @@ Agreed with the owner on 2026-12-24, before any spec was written. Terms are in `
 - Infrastructure is read from the team's AWS CDK app (TypeScript). Configuration is YAML.
 - Services: API Gateway (REST and WebSocket), Lambda, SQS, DynamoDB, S3, PostgreSQL behind RDS Proxy, Parameter Store, CloudFront, WAF. No streams, S3 event notifications, Lambda@Edge or CloudFront Functions in use.
 
+## Order
+
+- Local Mode is built first. The code leaves room for Live Mode without implementing it.
+- PostgreSQL, RDS Proxy and database migrations come in a later round. What is written about them below still holds, but the first round does not include it.
+
 ## Commands
 
 - `start`: Local Mode. Keeps local data between restarts, runs the database migration command named in the spec, updates running Lambdas when TypeScript is saved. `--seed <profile>` seeds as it starts.
@@ -25,7 +30,7 @@ Agreed with the owner on 2026-12-24, before any spec was written. Terms are in `
 ## Live Mode
 
 - Compute and queues are local; Data Stores are real. Parameters and secrets are read from the Cloud Profile.
-- Read-only by default. `--write` allows create and update, never delete or infrastructure changes.
+- Read-only by default. `--write` allows create and update, and DynamoDB batch writes even when they contain deletes. No other deletes, and no infrastructure changes.
 - Only deployed resources are used. A missing one stops the run with its name. Nothing is created in AWS.
 - Login is IAM Identity Center with shared profile names. Each account gets one role for developers to assume, narrowed by a session policy.
 - PostgreSQL goes through RDS Proxy over Tailscale (assumed running; fail clearly if unreachable), using a read-only or a write database user.

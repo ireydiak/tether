@@ -17,7 +17,7 @@ The named AWS environment, such as production or staging, that **Live Mode** tar
 _Avoid_: Stage, environment
 
 **Write Access**:
-An explicit opt-in that lets **Live Mode** create and update data in **Data Stores**. It never permits deleting data or changing infrastructure.
+An explicit opt-in that lets **Live Mode** create and update data in **Data Stores**. It never permits changing infrastructure, and permits deleting data only inside a DynamoDB batch write.
 _Avoid_: Read-write mode, admin mode
 
 **Data Store**:
