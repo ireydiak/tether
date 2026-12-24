@@ -4,8 +4,11 @@ package main
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 
+	"github.com/ireydiak/tether/internal/cdk"
 	"github.com/ireydiak/tether/internal/childenv"
 	"github.com/ireydiak/tether/internal/floci"
 )
@@ -40,5 +43,15 @@ func start() error {
 		return err
 	}
 	fmt.Println("Floci is ready at", address)
+
+	outputs, err := cdk.Deploy()
+	if err != nil {
+		return err
+	}
+	for _, stack := range slices.Sorted(maps.Keys(outputs)) {
+		for _, key := range slices.Sorted(maps.Keys(outputs[stack])) {
+			fmt.Printf("%s.%s = %s\n", stack, key, outputs[stack][key])
+		}
+	}
 	return nil
 }
