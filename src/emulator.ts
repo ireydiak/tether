@@ -2,3 +2,6 @@
 export const HOSTNAME = 'localhost.floci.io';
 export const PORT = 4566;
 export const ENDPOINT = `http://${HOSTNAME}:${PORT}`;
+export const S3_ENDPOINT = `http://s3.${HOSTNAME}:${PORT}`;
+export const REGION = 'us-east-1';
+export const ACCOUNT = '000000000000';
