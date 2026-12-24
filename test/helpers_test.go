@@ -105,3 +105,22 @@ func ownTether(t *testing.T) {
 		}
 	})
 }
+
+// standIn is the stand-in CDK app, with its dependencies installed.
+func standIn(t *testing.T) string {
+	t.Helper()
+	directory := filepath.Join("testdata", "stand-in")
+	if _, err := os.Stat(filepath.Join(directory, "node_modules")); err != nil {
+		install(t, directory)
+	}
+	return directory
+}
+
+func install(t *testing.T, directory string) {
+	t.Helper()
+	command := exec.Command("npm", "ci", "--no-audit", "--no-fund")
+	command.Dir = directory
+	if output, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("npm ci in %s: %s", directory, output)
+	}
+}

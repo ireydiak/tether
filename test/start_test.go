@@ -13,7 +13,7 @@ const image = "floci/floci@sha256:a1e100040c3930a17ac3cf475a26688bd9c11b87ddfed3
 
 // appDirectory is where `tether start` is run from.
 func appDirectory(t *testing.T) string {
-	return t.TempDir()
+	return standIn(t)
 }
 
 func failsWith(t *testing.T, got result, message string) {
