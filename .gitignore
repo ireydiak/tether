@@ -1,2 +1,4 @@
 .claude/worktrees/
 .DS_Store
+/tether
+node_modules/
