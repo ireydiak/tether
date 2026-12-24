@@ -1,0 +1,22 @@
+{
+  "name": "tether",
+  "version": "0.1.0",
+  "private": true,
+  "bin": {
+    "tether": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/cli.js",
+    "typecheck": "tsc --noEmit",
+    "pretest": "npm run build",
+    "test": "node --test --test-concurrency=1 'test/*.test.ts'"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}

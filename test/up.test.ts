@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { containerExists, docker, removeTether, requireNoTether, tether } from './helpers.ts';
+
+let owned = false;
+before(() => {
+  requireNoTether();
+  owned = true;
+});
+after(() => {
+  if (owned) removeTether();
+});
+
+test('says so when Docker is not running', () => {
+  const { status, stderr } = tether(['up'], { env: { DOCKER_HOST: 'unix:///nonexistent/docker.sock' } });
+  assert.notEqual(status, 0);
+  assert.match(stderr, /Docker is not running/);
+});
+
+test('says so when Floci never becomes healthy, and leaves nothing behind', () => {
+  const { status, stderr } = tether(['up'], { env: { TETHER_HEALTH_TIMEOUT_SECONDS: '0' } });
+  assert.notEqual(status, 0);
+  assert.match(stderr, /Floci did not become healthy/);
+  assert.equal(containerExists(), false);
+});
+
+test('starts Floci, waits until it is healthy and prints its local address', async () => {
+  const { status, stdout, stderr } = tether(['up']);
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /http:\/\/localhost\.floci\.io:4566/);
+  const health = await fetch('http://127.0.0.1:4566/_floci/health');
+  assert.equal(health.status, 200);
+});
+
+test('runs a pinned image with the settings the app needs, reachable from this machine only', () => {
+  const [container] = JSON.parse(docker('inspect', 'tether'));
+  assert.match(container.Config.Image, /^floci\/floci@sha256:[0-9a-f]{64}$/);
+
+  const bindings = Object.values(container.HostConfig.PortBindings).flat() as { HostIp: string }[];
+  assert.ok(bindings.length > 0);
+  for (const binding of bindings) assert.equal(binding.HostIp, '127.0.0.1');
+
+  for (const setting of [
+    'FLOCI_SERVICES_RDS_ENDPOINTS_IN_VPC=true',
+    'FLOCI_TLS_ENABLED=true',
+    'FLOCI_DNS_SPOOF_AWS_ENDPOINTS=true',
+    'FLOCI_HOSTNAME=localhost.floci.io',
+    'FLOCI_SERVICES_CLOUDFORMATION_ALLOW_STUB_UNSUPPORTED_RESOURCE_TYPES=false',
+  ]) {
+    assert.ok(container.Config.Env.includes(setting), `missing ${setting}`);
+  }
+});
