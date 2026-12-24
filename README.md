@@ -28,7 +28,7 @@ Database volumes and networks Floci created remain; find them with
 
 ## Tests
 
-`go test -count=1 ./test` builds Tether and runs it against real Docker and the stand-in CDK app
+`go test -count=1 -timeout 30m ./test` builds Tether and runs it against real Docker and the stand-in CDK app
 in `test/testdata/stand-in` (Node and npm needed). The tests refuse to run while a `tether`
 container exists, and remove what they create. Do not run another Floci at the same time: the
 cleanup removes every Floci volume and network created during a test.

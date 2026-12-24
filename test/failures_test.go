@@ -3,7 +3,6 @@ package test
 import (
 	"os"
 	"path/filepath"
-	"regexp"
 	"testing"
 )
 
@@ -14,18 +13,6 @@ func smallFixture(t *testing.T, name string) string {
 		install(t, "testdata")
 	}
 	return filepath.Join("testdata", name)
-}
-
-func failsMatching(t *testing.T, got result, patterns ...string) {
-	t.Helper()
-	if got.status == 0 {
-		t.Error("exited 0")
-	}
-	for _, pattern := range patterns {
-		if !regexp.MustCompile(pattern).MatchString(got.stderr) {
-			t.Errorf("stderr does not match %q:\n%s", pattern, got.stderr)
-		}
-	}
 }
 
 func TestStartOutsideACDKAppSaysSoBeforeStartingFloci(t *testing.T) {

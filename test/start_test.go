@@ -11,33 +11,32 @@ import (
 
 const image = "floci/floci@sha256:a1e100040c3930a17ac3cf475a26688bd9c11b87ddfed37a3064259312338687"
 
-// appDirectory is where `tether start` is run from.
-func appDirectory(t *testing.T) string {
-	return standIn(t)
-}
-
-func failsWith(t *testing.T, got result, message string) {
+func failsMatching(t *testing.T, got result, patterns ...string) {
 	t.Helper()
-	if got.status == 0 || !strings.Contains(got.stderr, message) {
-		t.Fatalf("status %d, want a failure mentioning %q:\n%s", got.status, message, got.stderr)
+	if got.status == 0 {
+		t.Error("exited 0")
+	}
+	for _, pattern := range patterns {
+		if !regexp.MustCompile(pattern).MatchString(got.stderr) {
+			t.Errorf("stderr does not match %q:\n%s", pattern, got.stderr)
+		}
 	}
 }
 
 func TestStartSaysWhenDockerIsNotRunning(t *testing.T) {
-	got := tether(t, appDirectory(t), []string{"DOCKER_HOST=unix:///nonexistent/docker.sock"}, "start")
-	failsWith(t, got, "Docker is not running")
-	failsWith(t, got, "nonexistent/docker.sock")
+	got := tether(t, standIn(t), []string{"DOCKER_HOST=unix:///nonexistent/docker.sock"}, "start")
+	failsMatching(t, got, `Docker is not running`, `nonexistent/docker\.sock`)
 }
 
 func TestStartSaysWhenDockerIsNotInstalled(t *testing.T) {
-	got := tether(t, appDirectory(t), []string{"PATH=/nonexistent"}, "start")
-	failsWith(t, got, "Docker is not installed")
+	got := tether(t, standIn(t), []string{"PATH=/nonexistent"}, "start")
+	failsMatching(t, got, "Docker is not installed")
 }
 
 func TestStartSaysWhenFlociNeverBecomesHealthy(t *testing.T) {
 	ownTether(t)
-	got := tether(t, appDirectory(t), []string{"TETHER_HEALTH_TIMEOUT_SECONDS=0"}, "start")
-	failsWith(t, got, "Floci did not become healthy")
+	got := tether(t, standIn(t), []string{"TETHER_HEALTH_TIMEOUT_SECONDS=0"}, "start")
+	failsMatching(t, got, "Floci did not become healthy")
 	if containerExists(t) {
 		t.Error("the container was left behind")
 	}
@@ -46,12 +45,12 @@ func TestStartSaysWhenFlociNeverBecomesHealthy(t *testing.T) {
 func TestStartWillNotReuseAContainerItDidNotConfigure(t *testing.T) {
 	ownTether(t)
 	docker(t, "run", "--detach", "--name", "tether", "--publish", "4566:4566", image)
-	failsWith(t, tether(t, appDirectory(t), nil, "start"), "was not started by this version of Tether")
+	failsMatching(t, tether(t, standIn(t), nil, "start"), "was not started by this version of Tether")
 }
 
 func TestStart(t *testing.T) {
 	ownTether(t)
-	got := tether(t, appDirectory(t), nil, "start")
+	got := tether(t, standIn(t), nil, "start")
 	if got.status != 0 {
 		t.Fatal(got.stderr)
 	}

@@ -54,8 +54,9 @@ func tether(t *testing.T, dir string, env []string, args ...string) result {
 func docker(t *testing.T, args ...string) string {
 	t.Helper()
 	output, err := exec.Command("docker", args...).Output()
-	if errors.As(err, new(*exec.ExitError)) {
-		t.Fatalf("docker %v: %s", args, err.(*exec.ExitError).Stderr)
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		t.Fatalf("docker %v: %s", args, exit.Stderr)
 	} else if err != nil {
 		t.Fatal(err)
 	}
