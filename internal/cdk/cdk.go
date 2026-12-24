@@ -3,6 +3,7 @@ package cdk
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -20,8 +21,12 @@ func run(args ...string) error {
 	command := exec.Command("npx", append([]string{"--no", "--", "cdk"}, args...)...)
 	command.Env = childenv.Environ(os.Environ())
 	command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stderr, os.Stderr
-	if err := command.Run(); err != nil {
+	err := command.Run()
+	if errors.As(err, new(*exec.ExitError)) {
 		return fmt.Errorf("cdk %s failed, see its output above: %w", args[0], err)
+	}
+	if err != nil {
+		return fmt.Errorf("Could not run CDK: %w", err)
 	}
 	return nil
 }
@@ -47,5 +52,8 @@ func Deploy() (Outputs, error) {
 		return nil, fmt.Errorf("Could not read the stack outputs: %w", err)
 	}
 	var outputs Outputs
-	return outputs, json.Unmarshal(content, &outputs)
+	if err := json.Unmarshal(content, &outputs); err != nil {
+		return nil, fmt.Errorf("Could not read the stack outputs: %w", err)
+	}
+	return outputs, nil
 }

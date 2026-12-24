@@ -10,7 +10,7 @@ const (
 	Endpoint = "http://" + Hostname + ":" + Port
 )
 
-// What the emulator stands in for.
+// The S3 address, and the AWS region and account the emulator stands in for.
 const (
 	S3Endpoint = "http://s3." + Hostname + ":" + Port
 	Region     = "us-east-1"

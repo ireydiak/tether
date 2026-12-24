@@ -11,13 +11,17 @@ import (
 )
 
 var (
-	// fromShell matches anything of the developer's that could steer an AWS SDK or CDK to real AWS.
-	fromShell = regexp.MustCompile(`^(AWS_|CDK_DEFAULT_)`)
+	// steersAWS matches anything of the developer's that could steer an AWS SDK or CDK to real AWS.
+	steersAWS = regexp.MustCompile(`^(AWS_|CDK_DEFAULT_)`)
 	// shellName matches the names a POSIX shell can unset.
 	shellName = regexp.MustCompile(`^\w+$`)
 )
 
 type variable struct{ name, value string }
+
+func isSet(set []variable, name string) bool {
+	return slices.ContainsFunc(set, func(v variable) bool { return v.name == name })
+}
 
 // changes returns what to remove from and add to the parent environment.
 func changes(parent []string) (unset []string, set []variable) {
@@ -48,8 +52,7 @@ func changes(parent []string) (unset []string, set []variable) {
 	}
 
 	for name := range values {
-		replaced := slices.ContainsFunc(set, func(v variable) bool { return v.name == name })
-		if fromShell.MatchString(name) && !replaced {
+		if steersAWS.MatchString(name) && !isSet(set, name) {
 			unset = append(unset, name)
 		}
 	}
@@ -62,8 +65,7 @@ func Environ(parent []string) []string {
 	unset, set := changes(parent)
 	environ := slices.DeleteFunc(slices.Clone(parent), func(entry string) bool {
 		name, _, _ := strings.Cut(entry, "=")
-		return slices.Contains(unset, name) ||
-			slices.ContainsFunc(set, func(v variable) bool { return v.name == name })
+		return slices.Contains(unset, name) || isSet(set, name)
 	})
 	for _, v := range set {
 		environ = append(environ, v.name+"="+v.value)

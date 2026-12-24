@@ -38,7 +38,7 @@ var runOptions = []string{
 	"--env", "FLOCI_DNS_SPOOF_AWS_ENDPOINTS=true",
 }
 
-var config = fmt.Sprintf("%x", sha256.Sum256([]byte(image+"\n"+strings.Join(runOptions, "\n"))))
+var configHash = fmt.Sprintf("%x", sha256.Sum256([]byte(image+"\n"+strings.Join(runOptions, "\n"))))
 
 // docker returns the trimmed stdout of a docker command. A failure carries docker's stderr.
 func docker(args ...string) (string, error) {
@@ -73,7 +73,8 @@ const (
 	running
 )
 
-// inspect returns the state of the container and the config it was started with.
+// inspect returns the state of the container and the config hash it was started with. It is only
+// called once Docker is known to work, so a failure means there is no such container.
 func inspect() (state, string) {
 	format := fmt.Sprintf(`{{.State.Running}} {{index .Config.Labels %q}}`, label)
 	output, err := docker("container", "inspect", "--format", format, name)
@@ -98,7 +99,7 @@ func create() error {
 			return fmt.Errorf("Could not start Floci: %w", err)
 		}
 	}
-	args := append([]string{"run", "--detach", "--name", name, "--label", label + "=" + config}, runOptions...)
+	args := append([]string{"run", "--detach", "--name", name, "--label", label + "=" + configHash}, runOptions...)
 	if _, err := docker(append(args, image)...); err != nil {
 		// `docker run` leaves the container behind when, for example, the port is taken.
 		remove()
@@ -158,13 +159,14 @@ func Start() (string, error) {
 		if err := create(); err != nil {
 			return "", err
 		}
-	case startedWith != config:
+	case startedWith != configHash:
 		return "", fmt.Errorf("The %q container was not started by this version of Tether. %s", name, removeHint)
 	case current == stopped:
 		return "", fmt.Errorf("A stopped %q container exists. %s", name, removeHint)
 	}
 
 	if !waitUntilHealthy(timeout) {
+		// Not the docker helper: Floci logs to both stdout and stderr.
 		logs, _ := exec.Command("docker", "logs", "--tail", "50", name).CombinedOutput()
 		if current == absent {
 			remove()
