@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/ireydiak/tether/internal/childenv"
 	"github.com/ireydiak/tether/internal/floci"
 )
 
-const usage = "Usage: tether start"
+const usage = "Usage: tether <start|env>"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -25,6 +26,9 @@ func run(args []string) error {
 	switch args[0] {
 	case "start":
 		return start()
+	case "env":
+		fmt.Print(childenv.Shell(os.Environ()))
+		return nil
 	default:
 		return errors.New(usage)
 	}
