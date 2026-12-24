@@ -9,3 +9,10 @@ const (
 	Loopback = "127.0.0.1"
 	Endpoint = "http://" + Hostname + ":" + Port
 )
+
+// What the emulator stands in for.
+const (
+	S3Endpoint = "http://s3." + Hostname + ":" + Port
+	Region     = "us-east-1"
+	Account    = "000000000000"
+)
