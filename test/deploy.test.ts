@@ -7,9 +7,12 @@ import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { docker, fixture, installFixture, removeTether, requireNoTether, tether, tetherShell } from './helpers.ts';
 
 let owned = false;
+let earlier = new Set<string>();
+const running = () => docker('ps', '-q').split('\n').filter(Boolean);
 before(() => {
   requireNoTether();
   installFixture('stand-in');
+  earlier = new Set(running());
   owned = true;
 });
 after(() => {
@@ -77,7 +80,8 @@ test('deploys the app in the current directory and serves a REST request end to 
 });
 
 test('every port published by Floci and by what it launches is bound to 127.0.0.1', () => {
-  const ids = docker('ps', '-q', '--filter', 'network=tether').split('\n').filter(Boolean);
+  const ids = running().filter((id) => !earlier.has(id));
+  assert.ok(ids.length > 1, 'expected Floci and what it launched');
   for (const container of JSON.parse(docker('inspect', ...ids))) {
     for (const bindings of Object.values(container.NetworkSettings.Ports ?? {})) {
       for (const { HostIp } of (bindings ?? []) as { HostIp: string }[]) {

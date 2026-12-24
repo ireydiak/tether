@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
-import { tether } from './helpers.ts';
+import { shellAfterEval, tether } from './helpers.ts';
 
 /** A developer shell pointed firmly at real AWS. */
 const REAL_SHELL = {
@@ -20,16 +19,8 @@ const REAL_SHELL = {
   CDK_DEFAULT_REGION: 'eu-west-3',
 };
 
-/** Evaluates `tether env` in the developer's shell and returns the variables that result. */
-function shellAfterEval(script: string): Record<string, string> {
-  const output = execFileSync('sh', ['-c', `${script}\nenv`], {
-    env: { PATH: process.env.PATH, ...REAL_SHELL },
-    encoding: 'utf8',
-  });
-  return Object.fromEntries(output.split('\n').filter(Boolean).map((line) => {
-    const at = line.indexOf('=');
-    return [line.slice(0, at), line.slice(at + 1)];
-  }));
+function evalInRealShell(script: string) {
+  return shellAfterEval(script, { PATH: process.env.PATH, ...REAL_SHELL });
 }
 
 function env() {
@@ -40,7 +31,7 @@ function env() {
 
 test('none of the shell\'s profile or credentials come through', () => {
   const printed = env();
-  const shell = shellAfterEval(printed);
+  const shell = evalInRealShell(printed);
   const values = Object.values(shell);
   for (const secret of ['production', 'AKIAREALKEY', 'real-secret', 'real-token', '123456789012', 'eu-west-3']) {
     assert.ok(!values.some((value) => value.includes(secret)), `${secret} came through`);
@@ -54,7 +45,7 @@ test('none of the shell\'s profile or credentials come through', () => {
 });
 
 test('config and credentials files, endpoints, credentials, region and account point at the emulator', () => {
-  const shell = shellAfterEval(env());
+  const shell = evalInRealShell(env());
   const expected = {
     AWS_CONFIG_FILE: '/dev/null',
     AWS_SHARED_CREDENTIALS_FILE: '/dev/null',
@@ -73,7 +64,7 @@ test('config and credentials files, endpoints, credentials, region and account p
 
 test('a proxy in the shell is not used to reach the emulator', () => {
   const result = tether(['env'], { env: { HTTPS_PROXY: 'http://proxy.example:3128', NO_PROXY: 'internal.example' } });
-  const shell = shellAfterEval(result.stdout);
+  const shell = evalInRealShell(result.stdout);
   assert.equal(shell.NO_PROXY, 'internal.example,localhost,127.0.0.1,.localhost.floci.io');
   assert.equal(shell.no_proxy, shell.NO_PROXY);
 });

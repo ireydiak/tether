@@ -3,6 +3,7 @@ import { after, before, test } from 'node:test';
 import { containerExists, docker, fixture, installFixture, removeTether, requireNoTether, tether } from './helpers.ts';
 
 const APP = fixture('stand-in');
+const IMAGE = 'floci/floci@sha256:a1e100040c3930a17ac3cf475a26688bd9c11b87ddfed37a3064259312338687';
 
 let owned = false;
 before(() => {
@@ -18,6 +19,7 @@ test('says so when Docker is not running', () => {
   const { status, stderr } = tether(['up'], { cwd: APP, env: { DOCKER_HOST: 'unix:///nonexistent/docker.sock' } });
   assert.notEqual(status, 0);
   assert.match(stderr, /Docker is not running/);
+  assert.match(stderr, /nonexistent\/docker\.sock/);
 });
 
 test('says so when Floci never becomes healthy, and leaves nothing behind', () => {
@@ -25,6 +27,23 @@ test('says so when Floci never becomes healthy, and leaves nothing behind', () =
   assert.notEqual(status, 0);
   assert.match(stderr, /Floci did not become healthy/);
   assert.equal(containerExists(), false);
+});
+
+test('will not reuse a "tether" container it did not configure', () => {
+  docker('run', '--detach', '--name', 'tether', '--publish', '4566:4566', IMAGE);
+  try {
+    const { status, stderr } = tether(['up'], { cwd: APP });
+    assert.notEqual(status, 0);
+    assert.match(stderr, /was not started by this version of Tether/);
+  } finally {
+    docker('rm', '--force', '--volumes', 'tether');
+  }
+});
+
+test('says why when Docker cannot be run at all', () => {
+  const { status, stderr } = tether(['up'], { cwd: APP, env: { PATH: '/nonexistent' } });
+  assert.notEqual(status, 0);
+  assert.match(stderr, /Docker is not installed/);
 });
 
 test('starts Floci, waits until it is healthy and prints its local address', async () => {

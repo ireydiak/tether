@@ -58,17 +58,22 @@ export function removeTether(): void {
   }
 }
 
-/** The environment a developer's shell has after `eval "$(tether env)"`. */
-export function tetherShell(): Record<string, string> {
-  const { status, stdout, stderr } = tether(['env']);
-  if (status !== 0) throw new Error(stderr);
-  const output = execFileSync('sh', ['-c', `${stdout}\nenv`], { encoding: 'utf8' });
+/** Evaluates shell commands, starting from `base`, and returns the variables that result. */
+export function shellAfterEval(script: string, base: NodeJS.ProcessEnv = process.env): Record<string, string> {
+  const output = execFileSync('sh', ['-c', `${script}\nenv`], { env: base, encoding: 'utf8' });
   return Object.fromEntries(
     output.split('\n').filter(Boolean).map((line) => {
       const at = line.indexOf('=');
       return [line.slice(0, at), line.slice(at + 1)];
     }),
   );
+}
+
+/** The environment a developer's shell has after `eval "$(tether env)"`. */
+export function tetherShell(): Record<string, string> {
+  const { status, stdout, stderr } = tether(['env']);
+  if (status !== 0) throw new Error(stderr);
+  return shellAfterEval(stdout);
 }
 
 export function fixture(name: string): string {
