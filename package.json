@@ -16,6 +16,9 @@
   },
   "type": "module",
   "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1197.0",
+    "@aws-sdk/client-lambda": "^3.1197.0",
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@types/node": "^22.20.8",
     "typescript": "^5.9.3"
   }

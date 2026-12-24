@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { containerExists, docker, removeTether, requireNoTether, tether } from './helpers.ts';
+import { containerExists, docker, fixture, installFixture, removeTether, requireNoTether, tether } from './helpers.ts';
+
+const APP = fixture('stand-in');
 
 let owned = false;
 before(() => {
   requireNoTether();
+  installFixture('stand-in');
   owned = true;
 });
 after(() => {
@@ -12,20 +15,20 @@ after(() => {
 });
 
 test('says so when Docker is not running', () => {
-  const { status, stderr } = tether(['up'], { env: { DOCKER_HOST: 'unix:///nonexistent/docker.sock' } });
+  const { status, stderr } = tether(['up'], { cwd: APP, env: { DOCKER_HOST: 'unix:///nonexistent/docker.sock' } });
   assert.notEqual(status, 0);
   assert.match(stderr, /Docker is not running/);
 });
 
 test('says so when Floci never becomes healthy, and leaves nothing behind', () => {
-  const { status, stderr } = tether(['up'], { env: { TETHER_HEALTH_TIMEOUT_SECONDS: '0' } });
+  const { status, stderr } = tether(['up'], { cwd: APP, env: { TETHER_HEALTH_TIMEOUT_SECONDS: '0' } });
   assert.notEqual(status, 0);
   assert.match(stderr, /Floci did not become healthy/);
   assert.equal(containerExists(), false);
 });
 
 test('starts Floci, waits until it is healthy and prints its local address', async () => {
-  const { status, stdout, stderr } = tether(['up']);
+  const { status, stdout, stderr } = tether(['up'], { cwd: APP });
   assert.equal(status, 0, stderr);
   assert.match(stdout, /http:\/\/localhost\.floci\.io:4566/);
   const health = await fetch('http://127.0.0.1:4566/_floci/health');
