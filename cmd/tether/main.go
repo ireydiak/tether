@@ -38,6 +38,10 @@ func run(args []string) error {
 }
 
 func start() error {
+	// The CDK CLI reads cdk.json from the current directory only.
+	if _, err := os.Stat("cdk.json"); err != nil {
+		return errors.New("This is not a CDK app: there is no cdk.json in the current directory.")
+	}
 	address, err := floci.Start()
 	if err != nil {
 		return err
